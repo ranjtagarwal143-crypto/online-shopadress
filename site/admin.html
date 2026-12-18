@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>订单后台</title>
+<style>
+:root { --a: #1677ff; --a-soft: rgba(22,119,255,.12); --bg: #f3f3f6; --card: #fff; --line: rgba(0,0,0,.09); --text: #1c1c1e; --muted: #6e6e76; --red: #e5484d; --green: #30a46c; --orange: #e08a00; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111113; --card: #1c1c1f; --line: rgba(255,255,255,.1); --text: #ececf0; --muted: #9a9aa3; } }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input, textarea { font: inherit; color: inherit; }
+.b { height: 34px; padding: 0 14px; border-radius: 9px; background: var(--a-soft); color: var(--a); font-weight: 600; white-space: nowrap; }
+.b.pri { background: var(--a); color: #fff; }
+.b.ok { background: var(--green); color: #fff; }
+.b.warn { background: rgba(229,72,77,.12); color: var(--red); }
+.b.plain { background: transparent; color: var(--muted); }
+.b.sm { height: 30px; padding: 0 11px; font-size: 13px; border-radius: 8px; }
+.b:disabled { opacity: .5; cursor: default; }
+.inp { height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 0 12px; background: var(--card); outline: 0; width: 100%; }
+.inp:focus { border-color: var(--a); box-shadow: 0 0 0 3px var(--a-soft); }
+/* 登录 */
+.login { max-width: 360px; margin: 14vh auto 0; background: var(--card); border-radius: 16px; padding: 28px 24px; box-shadow: 0 6px 30px rgba(0,0,0,.08); }
+.login h1 { font-size: 20px; margin-bottom: 4px; }
+.login p { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+.login label.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin: 10px 0 16px; }
+.login .b { width: 100%; height: 42px; }
+.err { color: var(--red); font-size: 13px; min-height: 20px; margin-top: 8px; }
+/* 主界面 */
+.top { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.top h1 { font-size: 16px; margin-right: auto; }
+.top .live { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+.dot.off { background: var(--muted); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 14px 14px 60px; }
+.banner { background: #fff4e5; color: #7a4a00; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px; }
+.stat { background: var(--card); border-radius: 12px; padding: 12px 14px; }
+.stat .n { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; word-break: break-all; }
+.stat .l { font-size: 12px; color: var(--muted); }
+.stat.hot .n { color: var(--orange); }
+.stat.sum .n { color: var(--green); }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tab { height: 32px; padding: 0 12px; border-radius: 16px; background: var(--card); color: var(--muted); font-size: 13px; }
+.tab.on { background: var(--a); color: #fff; }
+.tab .c { opacity: .8; margin-left: 3px; }
+.bar .inp { max-width: 260px; height: 34px; margin-left: auto; }
+.list { display: grid; gap: 10px; }
+.o { background: var(--card); border-radius: 14px; padding: 12px 14px; border: 2px solid transparent; }
+.o.new { border-color: var(--orange); animation: glow 1.2s ease-in-out 3; }
+@keyframes glow { 50% { box-shadow: 0 0 0 6px rgba(224,138,0,.18); } }
+.o-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.o-no { font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+.o-t { font-size: 12px; color: var(--muted); margin-left: auto; }
+.st { font-size: 12px; padding: 1px 9px; border-radius: 10px; white-space: nowrap; }
+.st-unpaid { background: var(--line); color: var(--muted); }
+.st-pending { background: #fff4e5; color: #b26a00; }
+.st-paid { background: #e6f0ff; color: #1d5fd6; }
+.st-done { background: #e7f7ec; color: #1d7a3c; }
+.st-cancelled { background: var(--line); color: var(--muted); text-decoration: line-through; }
+.o-b { display: flex; gap: 12px; margin-top: 8px; align-items: center; }
+.o-title { font-size: 15px; font-weight: 600; flex: 1; min-width: 0; }
+.o-amt { font-size: 18px; font-weight: 800; color: var(--red); }
+.o-m { font-size: 12px; padding: 1px 8px; border-radius: 6px; color: #fff; }
+.o-m.alipay { background: #1677ff; } .o-m.wechat { background: #07c160; }
+.o-e { font-size: 13px; color: var(--muted); margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.o-e a { color: var(--a); word-break: break-all; }
+.b.danger { background: var(--red); color: #fff; }
+.o-th { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; background: var(--line); }
+.o-spec { font-size: 13px; margin-top: 4px; color: var(--text); white-space: pre-line; line-height: 1.7; }
+.o-spec b, .o-ship b { color: var(--muted); font-weight: 400; margin-right: 6px; }
+.o-ship { font-size: 13.5px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg); line-height: 1.7; display: flex; gap: 10px; align-items: flex-start; }
+.o-ship .tx { flex: 1; min-width: 0; word-break: break-all; }
+.delall { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: rgba(229,72,77,.08); color: var(--red); font-size: 13.5px; }
+.o-f { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.o-f .note { flex: 1; min-width: 180px; height: 32px; font-size: 13px; }
+.empty { text-align: center; color: var(--muted); padding: 50px 10px; }
+/* 月收入展示界面 */
+.mpanel { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; border: 1.5px solid transparent; transition: border-color .25s, box-shadow .25s; }
+.mpanel.flash { border-color: var(--a); box-shadow: 0 0 0 4px var(--a-soft); }
+.mp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mp-title { flex: 1; min-width: 200px; }
+.mp-title h2 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mp-rule { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.mp-fold-sum { font-size: 13px; font-weight: 600; color: var(--muted); }
+.mp-fold-sum b { color: var(--green); font-variant-numeric: tabular-nums; }
+.mp-ctrl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mp-yr { height: 28px; padding: 0 10px; border-radius: 14px; background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600; }
+.mp-yr.on { background: var(--a); color: #fff; }
+.mp-list { display: grid; gap: 8px; margin-top: 12px; }
+.mp-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px; background: var(--bg); border: 1.5px solid transparent; }
+.mp-row.on { border-color: var(--a); background: var(--a-soft); }
+.mp-m { min-width: 235px; }
+.mp-m-t { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.mp-tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 8px; background: var(--a-soft); color: var(--a); }
+.mp-range { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.mp-mid { flex: 1; min-width: 140px; }
+.mp-bar { height: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.mp-bar i { display: block; height: 100%; border-radius: 4px; background: var(--green); }
+.mp-meta { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.mp-amt { text-align: right; display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.mp-val { font-size: 20px; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp-val.zero { color: var(--muted); font-weight: 700; }
+.mp-more { text-align: center; margin-top: 8px; }
+.mp-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 9px 12px; margin-bottom: 10px; border-radius: 10px; background: var(--a-soft); color: var(--a); font-size: 13px; }
+/* 顶部模块切换：订单与结算 / 售后管理 */
+.mods { display: flex; gap: 8px; margin-bottom: 12px; }
+.mod { flex: 1; height: 42px; border-radius: 12px; background: var(--card); color: var(--muted); font-size: 14.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid transparent; }
+.mod.on { background: var(--a); color: #fff; box-shadow: 0 4px 14px var(--a-soft); }
+.mod-b { font-size: 11.5px; padding: 1px 7px; border-radius: 10px; background: var(--orange); color: #fff; font-weight: 700; }
+.mod.on .mod-b { background: #fff; color: var(--orange); }
+.mod-b.muted { background: var(--line); color: var(--muted); }
+.mod.on .mod-b.muted { background: rgba(255,255,255,.22); color: #fff; }
+/* 售后卡片与对话 */
+.stats.as-stats { grid-template-columns: repeat(4, 1fr); }
+.st-as-pending { background: #fff4e5; color: #b26a00; font-weight: 600; }
+.st-as-replied { background: #e6f0ff; color: #1d5fd6; font-weight: 600; }
+.st-as-closed { background: #e7f7ec; color: #1d7a3c; }
+.as-paybox { margin-top: 8px; padding: 8px 11px; border-radius: 10px; background: rgba(22,119,255,.08); border: 1px solid rgba(22,119,255,.2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+.as-paybox b { color: var(--a); font-weight: 700; word-break: break-all; user-select: all; }
+.as-thread { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.as-m { padding: 9px 12px; border-radius: 11px; background: var(--bg); font-size: 13.5px; line-height: 1.65; }
+.as-m.adm { background: var(--a-soft); }
+.as-m-h { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+.as-m-h b { color: var(--text); }
+.as-m.adm .as-m-h b { color: var(--a); }
+.as-m-tx { white-space: pre-wrap; word-break: break-word; }
+.as-m-imgs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.as-m-imgs img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); cursor: zoom-in; background: var(--card); }
+.as-act { margin-top: 10px; display: grid; gap: 8px; }
+.as-ta { height: auto; min-height: 68px; padding: 8px 11px; line-height: 1.5; resize: vertical; }
+.as-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.as-done-bar { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(48,164,108,.1); color: var(--green); font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.viewer { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.9); display: none; align-items: center; justify-content: center; cursor: zoom-out; }
+.viewer.show { display: flex; }
+.viewer img { max-width: 96vw; max-height: 96vh; object-fit: contain; }
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: rgba(28,28,30,.92); color: #fff; padding: 9px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; }
+.toast.show { opacity: 1; }
+@media (max-width: 860px) {
+  .stats { grid-template-columns: repeat(3, 1fr); }
+  .stats.as-stats { grid-template-columns: repeat(2, 1fr); }
+  .stat.sum { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .stats, .stats.as-stats { grid-template-columns: repeat(2, 1fr); }
+  .stat.sum { grid-column: 1 / -1; }
+  .bar .inp { max-width: none; margin-left: 0; }
+  .o-t { margin-left: 0; width: 100%; }
+  .mp-row { flex-wrap: wrap; gap: 8px; }
+  .mp-m { min-width: 0; flex: 1; }
+  .mp-mid { width: 100%; flex: none; order: 3; }
+  .mp-amt { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="viewer" id="viewer"><img alt=""></div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script>
+(function () {
+'use strict';
+var S = window.SHOP || {};
+var STATUS = { unpaid: '未付款', pending: '待确认收款', paid: '已收款', done: '已完成', cancelled: '已取消' };
+var AS_STATUS = { pending: '待店主处理', replied: '已回复·处理中', closed: '售后已完成' };
+var METHODS = { alipay: '支付宝', wechat: '微信' };
+var TABS = [['todo', '待处理'], ['pending', '待确认收款'], ['paid', '已收款'], ['done', '已完成'], ['unpaid', '未付款'], ['cancelled', '已取消'], ['all', '全部']];
+var AS_TABS = [['pending', '待处理'], ['replied', '已回复'], ['closed', '已完成'], ['all', '全部']];
+var $ = function (s) { return document.querySelector(s); };
+var BJ_OFFSET = 8 * 3600 * 1000; // 北京时间 UTC+8（全年固定偏移，无夏令时）
+function pad2(n) { return n < 10 ? '0' + n : String(n); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function orderTime(o) { return o.paidClickedAt || o.createdAt; }
+function bjParts(isoOrMs) {
+  var ms = typeof isoOrMs === 'number' ? isoOrMs : new Date(isoOrMs).getTime();
+  if (isNaN(ms)) return null;
+  var d = new Date(ms + BJ_OFFSET);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), hh: d.getUTCHours(), mm: d.getUTCMinutes() };
+}
+function bjMonthKey(isoOrMs) { var p = bjParts(isoOrMs); return p ? p.y + '-' + pad2(p.m) : ''; }
+function bjDayKey(isoOrMs) { var p = bjParts(isoOrMs); return p ? p.y + '-' + pad2(p.m) + '-' + pad2(p.d) : ''; }
+function t(iso) { var p = bjParts(iso); return p ? pad2(p.m) + '-' + pad2(p.d) + ' ' + pad2(p.hh) + ':' + pad2(p.mm) : ''; }
+function bjMonthBounds(ym) {
+  var a = ym.split('-'), y = parseInt(a[0], 10), m = parseInt(a[1], 10);
+  var startMs = Date.UTC(y, m - 1, 1, 0, 0, 0, 0) - BJ_OFFSET;
+  var endMs = Date.UTC(y, m, 1, 0, 0, 0, 0) - BJ_OFFSET - 1; // 自然月最后一天北京时间 23:59:59.999
+  var lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return {
+    ym: ym, year: String(y), month: m, lastDay: lastDay, startMs: startMs, endMs: endMs,
+    label: y + '年' + pad2(m) + '月',
+    range: y + '-' + pad2(m) + '-01 00:00 ~ ' + y + '-' + pad2(m) + '-' + pad2(lastDay) + ' 23:59'
+  };
+}
+function prevMonth(ym) {
+  var a = ym.split('-'), y = parseInt(a[0], 10), m = parseInt(a[1], 10) - 1;
+  if (m < 1) { y--; m = 12; }
+  return y + '-' + pad2(m);
+}
+function buildMonthlyStats(paidOrders, curYm) {
+  var map = {}, minYm = curYm, maxYm = curYm;
+  paidOrders.forEach(function (o) {
+    var ym = bjMonthKey(orderTime(o));
+    if (!ym) return;
+    var b = map[ym];
+    if (!b) { b = map[ym] = bjMonthBounds(ym); b.cents = 0; b.count = 0; b.alipayCents = 0; b.wechatCents = 0; }
+    var c = Math.round((parseFloat(o.total) || 0) * 100);
+    b.cents += c;
+    b.count += 1;
+    if (o.method === 'alipay') b.alipayCents += c;
+    else if (o.method === 'wechat') b.wechatCents += c;
+    if (ym < minYm) minYm = ym;
+    if (ym > maxYm) maxYm = ym;
+  });
+  var list = [], cur = maxYm, guard = 0;
+  while (cur >= minYm && guard < 240) {
+    var item = map[cur];
+    if (!item) { item = bjMonthBounds(cur); item.cents = 0; item.count = 0; item.alipayCents = 0; item.wechatCents = 0; }
+    list.push(item);
+    cur = prevMonth(cur);
+    guard++;
+  }
+  Object.keys(map).sort().reverse().forEach(function (ym) {
+    if (!list.some(function (x) { return x.ym === ym; })) list.push(map[ym]);
+  });
+  return list;
+}
+function ago(iso) {
+  var s = (Date.now() - new Date(iso).getTime()) / 1000;
+  return s < 60 ? '刚刚' : s < 3600 ? Math.floor(s / 60) + ' 分钟前' : s < 86400 ? Math.floor(s / 3600) + ' 小时前' : t(iso);
+}
+var key = sessionStorage.getItem('shopAdminKey') || localStorage.getItem('shopAdminKey') || '';
+var orders = [], aftersales = [], asByNo = {}, mod = 'orders', tab = 'todo', asTab = 'pending', q = '', asQ = '', mail = null, known = null, knownAs = null, fresh = {}, freshAs = {}, asDrafts = {}, timer = null, lastOk = null, serverNow = 0, audio = null, baseTitle = '订单后台 · ' + (S.name || '小店');
+var mpFold = localStorage.getItem('shopAdminMpFold') === '1', mpYear = 'all', mpAll = false, monthFilter = '';
+document.title = baseTitle;
+$('#viewer').onclick = function () { this.classList.remove('show'); };
+function zoom(src) { var v = $('#viewer'); v.querySelector('img').src = src; v.classList.add('show'); }
+
+function api(path, body) {
+  return fetch('/api/admin/' + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': key }, body: JSON.stringify(body || {}) })
+    .then(function (r) { return r.json().catch(function () { return { ok: false, status: r.status, error: r.status === 404 ? '订单接口还没部署（需要用「发布网站」脚本发布，拖拽上传不包含后台功能）' : '服务器返回异常（' + r.status + '）' }; }).then(function (j) { j.status = r.status; return j; }); })
+    .catch(function () { return { ok: false, error: '网络连接失败' }; });
+}
+var tt;
+function toast(m) { var el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(function () { el.classList.remove('show'); }, 2400); }
+
+/* ---------- 登录 ---------- */
+function showLogin(msg) {
+  clearTimeout(timer);
+  $('#app').innerHTML = '<div class="login"><h1>📦 订单后台</h1><p>' + esc(S.name || '') + ' · 输入后台登录密码（ADMIN_PASSWORD）</p>' +
+    '<input class="inp" id="pw" type="password" placeholder="后台密码" autocomplete="current-password">' +
+    '<label class="chk"><input type="checkbox" id="remember"> 在这台设备上记住密码</label>' +
+    '<button class="b pri" id="loginBtn">登录</button><p class="err" id="err">' + esc(msg || '') + '</p></div>';
+  $('#pw').focus();
+  var go = function () {
+    key = $('#pw').value; if (!key) return;
+    $('#loginBtn').disabled = true;
+    api('orders').then(function (r) {
+      $('#loginBtn').disabled = false;
+      if (!r.ok) { $('#err').textContent = r.error; return; }
+      sessionStorage.setItem('shopAdminKey', key);
+      if ($('#remember').checked) localStorage.setItem('shopAdminKey', key);
+      unlockSound();
+      start(r);
+    });
+  };
+  $('#loginBtn').onclick = go;
+  $('#pw').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+}
+function logout() {
+  sessionStorage.removeItem('shopAdminKey'); localStorage.removeItem('shopAdminKey'); key = ''; known = null; knownAs = null; showLogin();
+}
+
+/* ---------- 主界面 ---------- */
+function start(first) {
+  $('#app').innerHTML =
+    '<div class="top"><h1>📦 订单后台 <small style="font-weight:400;color:var(--muted)">' + esc(S.name || '') + '</small></h1>' +
+      '<span class="live" id="live"><i class="dot"></i>实时更新中</span>' +
+      '<button class="b sm" id="monthBtn">📊 月收入</button>' +
+      '<button class="b sm" id="refresh">刷新</button>' +
+      '<button class="b sm" id="notifyBtn">🔔 开启新订单提醒</button>' +
+      '<button class="b sm" id="mailBtn">✉ 测试邮件</button>' +
+      '<button class="b sm plain" id="logout">退出</button></div>' +
+    '<div class="wrap"><div id="banner"></div><div class="mods" id="mods"></div>' +
+      '<div id="orderMod"><div class="stats" id="stats"></div><div id="monthly"></div>' +
+        '<div class="bar"><div class="tabs" id="tabs"></div><input class="inp" id="q" placeholder="搜订单号 / 邮箱 / 商品"></div>' +
+        '<div id="mpFilter"></div><div class="list" id="list"></div></div>' +
+      '<div id="asMod" hidden><div class="stats as-stats" id="asStats"></div>' +
+        '<div class="bar"><div class="tabs" id="asTabs"></div><input class="inp" id="asQ" placeholder="搜订单号 / 邮箱 / 支付宝 / 商品 / 留言"></div>' +
+        '<div class="list" id="asList"></div></div></div>';
+  $('#mods').onclick = function (e) {
+    var b = e.target.closest('[data-mod]');
+    if (b) { mod = b.dataset.mod; render(); }
+  };
+  $('#monthBtn').onclick = function () {
+    if (mod !== 'orders') mod = 'orders';
+    if (mpFold) { mpFold = false; localStorage.setItem('shopAdminMpFold', '0'); }
+    render();
+    var el = $('#monthly .mpanel');
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 900); }
+  };
+  $('#monthly').onclick = onMonthlyClick;
+  $('#mpFilter').onclick = function (e) { if (e.target.closest('[data-mp-clear]')) { monthFilter = ''; render(); } };
+  $('#refresh').onclick = function () { unlockSound(); load(true); };
+  $('#logout').onclick = logout;
+  $('#notifyBtn').onclick = enableNotify;
+  $('#mailBtn').onclick = function () {
+    this.disabled = true; var b = this;
+    api('test-mail').then(function (r) { b.disabled = false; toast(r.ok ? '测试邮件已发送到 ' + r.to + '，去邮箱看看' : r.error); });
+  };
+  $('#q').oninput = function () { q = this.value.trim().toLowerCase(); render(); };
+  $('#asQ').oninput = function () { asQ = this.value.trim().toLowerCase(); render(); };
+  $('#tabs').onclick = function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    tab = b.dataset.tab;
+    if (monthFilter && tab !== 'all' && tab !== 'paid' && tab !== 'done') monthFilter = '';
+    render();
+  };
+  $('#asTabs').onclick = function (e) {
+    var b = e.target.closest('[data-astab]');
+    if (b) { asTab = b.dataset.astab; render(); }
+  };
+  $('#list').onclick = onListClick;
+  $('#list').addEventListener('change', function (e) {
+    if (!e.target.classList.contains('note')) return;
+    update(e.target.dataset.no, { note: e.target.value }, '备注已保存');
+  });
+  $('#asList').onclick = onAsListClick;
+  $('#asList').addEventListener('input', function (e) {
+    if (e.target.dataset && e.target.dataset.asTa) asDrafts[e.target.dataset.asTa] = e.target.value;
+  });
+  updateNotifyBtn();
+  got(first);
+  schedule();
+}
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(function () { load(false); }, document.hidden ? 60000 : 20000);
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && key && known) { load(false); document.title = baseTitle; } });
+
+function load(manual) {
+  api('orders').then(function (r) {
+    if (r.status === 401) return showLogin('密码已失效，请重新登录');
+    if (!r.ok) { setLive(false, r.error); schedule(); return; }
+    var n = got(r);
+    if (manual && !n) toast('已刷新');
+    schedule();
+  });
+}
+function setLive(ok, msg) {
+  var el = $('#live'); if (!el) return;
+  el.innerHTML = '<i class="dot' + (ok ? '' : ' off') + '"></i>' + esc(ok ? '实时更新中 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) : msg || '连接失败，稍后重试');
+}
+function got(r) {
+  orders = r.orders || []; aftersales = r.aftersales || []; mail = r.mail; lastOk = Date.now();
+  asByNo = {}; aftersales.forEach(function (a) { asByNo[a.no] = a; });
+  serverNow = r.now ? new Date(r.now).getTime() : Date.now();
+  if (isNaN(serverNow)) serverNow = Date.now();
+  // 新出现的「待确认收款」订单 → 提醒
+  var pend = orders.filter(function (o) { return o.status === 'pending'; }), news = [];
+  if (known) {
+    news = pend.filter(function (o) { return !known[o.no]; });
+    if (news.length) alertNew(news);
+  }
+  known = {}; pend.forEach(function (o) { known[o.no] = 1; });
+  // 新出现的待处理售后单或顾客新追问 → 提醒
+  var pendAs = aftersales.filter(function (a) { return a.status === 'pending'; }), newAs = [];
+  var asSig = function (a) { return a.no + ':' + ((a.messages && a.messages.length) || 0); };
+  if (knownAs) {
+    newAs = pendAs.filter(function (a) { return !knownAs[asSig(a)]; });
+    if (newAs.length) alertNewAs(newAs);
+  }
+  knownAs = {}; pendAs.forEach(function (a) { knownAs[asSig(a)] = 1; });
+  setLive(true);
+  render();
+  return news.length + newAs.length;
+}
+
+function counts() {
+  var c = { all: orders.length, todo: 0 };
+  Object.keys(STATUS).forEach(function (k) { c[k] = 0; });
+  orders.forEach(function (o) { c[o.status] = (c[o.status] || 0) + 1; if (o.status === 'pending' || o.status === 'paid') c.todo++; });
+  return c;
+}
+function asCounts() {
+  var c = { all: aftersales.length, pending: 0, replied: 0, closed: 0 };
+  aftersales.forEach(function (a) { c[a.status] = (c[a.status] || 0) + 1; });
+  return c;
+}
+function render() {
+  // 保持正在输入中的文本框焦点与光标位置（避免 20 秒自动刷新打断输入）
+  var actEl = document.activeElement, actTaNo = actEl && actEl.dataset && actEl.dataset.asTa, actNoteNo = actEl && actEl.classList && actEl.classList.contains('note') && actEl.dataset.no;
+  var selS = actEl && typeof actEl.selectionStart === 'number' ? actEl.selectionStart : null, selE = actEl && typeof actEl.selectionEnd === 'number' ? actEl.selectionEnd : null;
+
+  var c = counts(), ac = asCounts();
+  $('#mods').innerHTML =
+    '<button class="mod' + (mod === 'orders' ? ' on' : '') + '" data-mod="orders">📦 订单与结算' +
+      (c.todo ? '<span class="mod-b">' + c.todo + ' 待处理</span>' : '<span class="mod-b muted">' + c.all + '</span>') + '</button>' +
+    '<button class="mod' + (mod === 'aftersales' ? ' on' : '') + '" data-mod="aftersales">🛠 售后管理' +
+      (ac.pending ? '<span class="mod-b">' + ac.pending + ' 待回复</span>' : '<span class="mod-b muted">' + ac.all + '</span>') + '</button>';
+  $('#orderMod').hidden = mod !== 'orders';
+  $('#asMod').hidden = mod !== 'aftersales';
+
+  var nowMs = serverNow && lastOk ? serverNow + (Date.now() - lastOk) : Date.now();
+  var todayBj = bjDayKey(nowMs);
+  var curYm = bjMonthKey(nowMs);
+  var paidOrders = orders.filter(function (o) { return o.status === 'paid' || o.status === 'done'; });
+  var sumCents = function (arr) { return arr.reduce(function (s, o) { return s + Math.round((parseFloat(o.total) || 0) * 100); }, 0); };
+  var fmtMoney = function (cents) { return cents % 100 ? (cents / 100).toFixed(2).replace(/0$/, '') : String(cents / 100); };
+  var incomeCents = sumCents(paidOrders.filter(function (o) { return bjDayKey(orderTime(o)) === todayBj; }));
+  var totalCents = sumCents(paidOrders);
+  var cur = (orders[0] && orders[0].currency) || S.currency || '¥';
+  $('#banner').innerHTML = mail === false ? '<div class="banner">还没配置新订单邮件提醒：双击项目文件夹里的「设置后台密码与邮箱.bat」配置发信邮箱（SMTP_HOST / SMTP_USER / SMTP_PASS）即可。在这之前，也可以开着本页面靠页面响铃提醒。</div>' : '';
+  $('#stats').innerHTML =
+    '<div class="stat' + (c.pending ? ' hot' : '') + '"><div class="n">' + c.pending + '</div><div class="l">待确认收款</div></div>' +
+    '<div class="stat"><div class="n">' + c.paid + '</div><div class="l">已收款，待发货</div></div>' +
+    '<div class="stat"><div class="n">' + c.all + '</div><div class="l">全部订单</div></div>' +
+    '<div class="stat"><div class="n">' + esc(cur) + fmtMoney(incomeCents) + '</div><div class="l">今日收入（已收款+已完成）</div></div>' +
+    '<div class="stat sum" title="统计范围：历史全部「已收款」与「已完成」订单"><div class="n">' + esc(cur) + fmtMoney(totalCents) + '</div><div class="l">历史累计成交金额（共 ' + paidOrders.length + ' 单）</div></div>';
+
+  // 月收入展示界面：按北京时间自然月（每月1日 00:00 至最后一天 23:59）统计各月营业额
+  var monthlyList = buildMonthlyStats(paidOrders, curYm);
+  var curMonthObj = monthlyList.find(function (m) { return m.ym === curYm; }) || bjMonthBounds(curYm);
+  var years = [];
+  monthlyList.forEach(function (m) { if (years.indexOf(m.year) < 0) years.push(m.year); });
+  if (mpYear !== 'all' && years.indexOf(mpYear) < 0) mpYear = 'all';
+  var yearList = mpYear === 'all' ? monthlyList : monthlyList.filter(function (m) { return m.year === mpYear; });
+  var maxMonthCents = yearList.reduce(function (mx, m) { return m.cents > mx ? m.cents : mx; }, 0);
+  var needSlice = mpYear === 'all' && !mpAll && yearList.length > 6 && (!monthFilter || yearList.slice(0, 6).some(function (m) { return m.ym === monthFilter; }));
+  var visibleMonths = needSlice ? yearList.slice(0, 6) : yearList;
+  var yrBtns = !mpFold && years.length > 1
+    ? '<button class="mp-yr' + (mpYear === 'all' ? ' on' : '') + '" data-mp-yr="all">全部年份</button>' +
+      years.map(function (y) { return '<button class="mp-yr' + (mpYear === y ? ' on' : '') + '" data-mp-yr="' + y + '">' + y + '年</button>'; }).join('')
+    : '';
+  $('#monthly').innerHTML =
+    '<div class="mpanel">' +
+      '<div class="mp-head">' +
+        '<div class="mp-title"><h2>📊 月度营业额' +
+          (mpFold ? '<span class="mp-fold-sum">本月（' + esc(curMonthObj.label) + '）<b>' + esc(cur) + fmtMoney(curMonthObj.cents || 0) + '</b>（共 ' + (curMonthObj.count || 0) + ' 单）</span>' : '') +
+        '</h2><div class="mp-rule">统计口径：北京时间（UTC+8）每个自然月第一天 00:00 至最后一天 23:59 · 仅计「已收款」与「已完成」订单</div></div>' +
+        '<div class="mp-ctrl">' + yrBtns +
+          '<button class="b sm" data-mp-toggle>' + (mpFold ? '展开各月营业额（' + monthlyList.length + '个月）' : '收起') + '</button></div>' +
+      '</div>' +
+      (mpFold ? '' :
+        '<div class="mp-list">' + visibleMonths.map(function (m) {
+          var pct = maxMonthCents > 0 && m.cents > 0 ? Math.max(4, Math.round(m.cents / maxMonthCents * 100)) : 0;
+          var parts = ['共 ' + m.count + ' 单'];
+          if (m.alipayCents > 0) parts.push('支付宝 ' + esc(cur) + fmtMoney(m.alipayCents));
+          if (m.wechatCents > 0) parts.push('微信 ' + esc(cur) + fmtMoney(m.wechatCents));
+          var meta = m.count > 0 ? parts.join('　·　') : '当月暂无成交订单';
+          var isOn = monthFilter === m.ym;
+          return '<div class="mp-row' + (isOn ? ' on' : '') + '">' +
+            '<div class="mp-m"><div class="mp-m-t">' + esc(m.label) + (m.ym === curYm ? '<span class="mp-tag">本月</span>' : '') + '</div>' +
+              '<div class="mp-range">北京时间 ' + esc(m.range) + '</div></div>' +
+            '<div class="mp-mid"><div class="mp-bar"><i style="width:' + pct + '%"></i></div><div class="mp-meta"><span>' + meta + '</span></div></div>' +
+            '<div class="mp-amt"><div class="mp-val' + (m.cents ? '' : ' zero') + '">' + esc(cur) + fmtMoney(m.cents) + '</div>' +
+              (m.count > 0 || isOn ? '<button class="b sm' + (isOn ? ' pri' : '') + '" data-mp-ym="' + m.ym + '">' + (isOn ? '✓ 筛选中' : '查看订单') + '</button>' : '') +
+            '</div></div>';
+        }).join('') + '</div>' +
+        (mpYear === 'all' && yearList.length > 6 ? '<div class="mp-more"><button class="b sm plain" data-mp-more>' + (needSlice ? '展开更早月份（还有 ' + (yearList.length - 6) + ' 个月）' : '收起更早月份') + '</button></div>' : '')
+      ) +
+    '</div>';
+
+  var activeMonth = monthFilter ? monthlyList.find(function (m) { return m.ym === monthFilter; }) || bjMonthBounds(monthFilter) : null;
+  $('#mpFilter').innerHTML = activeMonth
+    ? '<div class="mp-filter"><span>📅 当前仅展示 <b>' + esc(activeMonth.label) + '</b>（北京时间 ' + esc(activeMonth.range) + '）计入营业额的订单，共 ' + (activeMonth.count || 0) + ' 单 · 合计 ' + esc(cur) + fmtMoney(activeMonth.cents || 0) + '</span><button class="b sm" data-mp-clear>显示全部月份</button></div>'
+    : '';
+
+  $('#tabs').innerHTML = TABS.map(function (x) { return '<button class="tab' + (tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '">' + x[1] + '<span class="c">' + (c[x[0]] || 0) + '</span></button>'; }).join('');
+  var list = orders.filter(function (o) {
+    if (monthFilter) {
+      if (o.status !== 'paid' && o.status !== 'done') return false;
+      if (bjMonthKey(orderTime(o)) !== monthFilter) return false;
+      if ((tab === 'paid' || tab === 'done') && o.status !== tab) return false;
+    } else if (tab === 'todo' ? !(o.status === 'pending' || o.status === 'paid') : tab !== 'all' && o.status !== tab) return false;
+    return !q || (o.no + ' ' + o.email + ' ' + o.item.title + ' ' + (o.item.inviteCode || '') + ' ' + (o.note || '') + ' ' + spec(o) + ' ' + shipLine(o)).toLowerCase().indexOf(q) >= 0;
+  });
+  $('#list').innerHTML = (tab === 'cancelled' && !monthFilter && c.cancelled ? '<div class="delall"><span>已取消的订单没有用了，可以删除（删除后顾客也查不到）</span><button class="b sm danger" data-delall>删除全部已取消（' + c.cancelled + '）</button></div>' : '') +
+    list.map(card).join('') || '<div class="empty">' + (orders.length ? '这里没有订单' : '还没有订单。顾客下单并点「我已完成付款」后，会出现在这里。') + '</div>';
+
+  // 售后管理渲染
+  $('#asStats').innerHTML =
+    '<div class="stat' + (ac.pending ? ' hot' : '') + '"><div class="n">' + ac.pending + '</div><div class="l">待我回复处理</div></div>' +
+    '<div class="stat"><div class="n">' + ac.replied + '</div><div class="l">已回复·处理中</div></div>' +
+    '<div class="stat sum"><div class="n">' + ac.closed + '</div><div class="l">已完成（对话已关闭）</div></div>' +
+    '<div class="stat"><div class="n">' + ac.all + '</div><div class="l">累计售后单</div></div>';
+  $('#asTabs').innerHTML = AS_TABS.map(function (x) { return '<button class="tab' + (asTab === x[0] ? ' on' : '') + '" data-astab="' + x[0] + '">' + x[1] + '<span class="c">' + (ac[x[0]] || 0) + '</span></button>'; }).join('');
+  var asList = aftersales.filter(function (a) {
+    if (asTab !== 'all' && a.status !== asTab) return false;
+    if (!asQ) return true;
+    var snap = a.orderSnapshot || {}, it = snap.item || {};
+    var msgs = (a.messages || []).map(function (m) { return m.text || ''; }).join(' ');
+    return (a.no + ' ' + a.email + ' ' + a.alipay + ' ' + (a.alipayName || '') + ' ' + (it.title || '') + ' ' + (it.inviteCode || '') + ' ' + msgs).toLowerCase().indexOf(asQ) >= 0;
+  });
+  $('#asList').innerHTML = asList.map(asCard).join('') || '<div class="empty">' + (aftersales.length ? '该筛选下没有售后单' : '目前没有售后单。顾客在网站「售后」页提交后会出现在这里。') + '</div>';
+
+  // 恢复输入框焦点
+  if (actTaNo && mod === 'aftersales') {
+    var ta = $('#asList [data-as-ta="' + actTaNo + '"]');
+    if (ta) { ta.focus(); if (selS != null) try { ta.setSelectionRange(selS, selE); } catch (e) {} }
+  } else if (actNoteNo && mod === 'orders') {
+    var nt = $('#list .note[data-no="' + actNoteNo + '"]');
+    if (nt) { nt.focus(); if (selS != null) try { nt.setSelectionRange(selS, selE); } catch (e) {} }
+  }
+}
+function onMonthlyClick(e) {
+  if (e.target.closest('[data-mp-toggle]')) {
+    mpFold = !mpFold;
+    localStorage.setItem('shopAdminMpFold', mpFold ? '1' : '0');
+    render();
+    return;
+  }
+  var yr = e.target.closest('[data-mp-yr]');
+  if (yr) { mpYear = yr.dataset.mpYr; render(); return; }
+  if (e.target.closest('[data-mp-more]')) { mpAll = !mpAll; render(); return; }
+  var ymBtn = e.target.closest('[data-mp-ym]');
+  if (ymBtn) {
+    var ym = ymBtn.dataset.mpYm;
+    if (monthFilter === ym) { monthFilter = ''; }
+    else { monthFilter = ym; if (tab !== 'paid' && tab !== 'done') tab = 'all'; }
+    render();
+  }
+}
+function actions(o) {
+  var b = function (to, label, cls) { return '<button class="b sm ' + (cls || '') + '" data-no="' + o.no + '" data-to="' + to + '">' + label + '</button>'; };
+  switch (o.status) {
+    case 'pending': return b('paid', '✓ 确认收款', 'ok') + b('cancelled', '没收到，取消', 'warn');
+    case 'paid': return b('done', '✓ 已发货，完成订单', 'ok') + b('pending', '退回待确认', 'plain');
+    case 'done': return b('paid', '改回已收款', 'plain');
+    case 'unpaid': return b('paid', '其实已收到款', '') + b('cancelled', '取消', 'plain');
+    case 'cancelled': return b('pending', '恢复为待确认', 'plain') + '<button class="b sm warn" data-del="' + o.no + '">🗑 删除</button>';
+  }
+  return '';
+}
+function spec(o) {
+  var it = o.item || {};
+  // 多选的订单：一行一种规格 × 数量
+  if (Array.isArray(it.lines) && it.lines.length) return '共 ' + (it.qty || '') + ' 件\n' + it.lines.map(function (l) { return l.spec.map(function (x) { return x.v; }).join(' / ') + '  × ' + l.qty; }).join('\n');
+  return Array.isArray(it.spec) ? it.spec.map(function (x) { return x.k + '：' + x.v; }).join(' / ') : '';
+}
+function region(r) { var out = []; (r || []).forEach(function (x) { if (x && out[out.length - 1] !== x) out.push(x); }); return out.join(' '); }
+// 复制给快递用：姓名，手机号，地址
+function shipLine(o) { return o.ship ? o.ship.name + '，' + o.ship.phone + '，' + region(o.ship.region) + ' ' + o.ship.addr : ''; }
+function card(o) {
+  var when = o.paidClickedAt ? '点已付款 ' + ago(o.paidClickedAt) : '下单 ' + ago(o.createdAt);
+  var as = asByNo[o.no];
+  return '<div class="o' + (fresh[o.no] ? ' new' : '') + '" data-card="' + o.no + '">' +
+    '<div class="o-h"><span class="o-no">' + esc(o.no) + '</span><span class="st st-' + o.status + '">' + (STATUS[o.status] || o.status) + '</span>' +
+      '<span class="o-m ' + esc(o.method) + '">' + (METHODS[o.method] || o.method) + '</span>' +
+      (as ? '<button class="st st-as-' + esc(as.status) + '" data-jump-as="' + esc(o.no) + '" title="点击查看并处理该售后单">🛠 ' + esc(AS_STATUS[as.status] || as.status) + ' ›</button>' : '') +
+      '<span class="o-t" title="下单 ' + t(o.createdAt) + '">' + when + '</span></div>' +
+    '<div class="o-b">' + (o.item.img ? '<img class="o-th" src="' + esc(o.item.img) + '" alt="" onerror="this.remove()">' : '') +
+      '<span class="o-title">' + esc(o.item.title) + '</span><span class="o-amt">' + esc(o.currency + o.total) + '</span></div>' +
+    (spec(o) ? '<div class="o-spec"><b>规格</b>' + esc(spec(o)) + '</div>' : '') +
+    (o.item && o.item.inviteCode ? '<div class="o-ship" style="align-items:center"><div class="tx"><b>邀请码</b><strong style="font-family:ui-monospace,Consolas,monospace;font-size:15px;letter-spacing:.5px;color:var(--a);user-select:all">' + esc(o.item.inviteCode) + '</strong></div>' +
+      '<button type="button" class="b sm" data-copy="' + esc(o.item.inviteCode) + '">复制邀请码</button></div>' : '') +
+    (o.ship ? '<div class="o-ship"><div class="tx"><b>收货</b>' + esc(o.ship.name) + '　' + esc(o.ship.phone) + '<br>' + esc(region(o.ship.region) + ' ' + o.ship.addr) + '</div>' +
+      '<button type="button" class="b sm" data-copy="' + esc(shipLine(o)) + '">复制</button></div>' : '') +
+    '<div class="o-e">顾客邮箱：<a href="mailto:' + esc(o.email) + '">' + esc(o.email) + '</a><button type="button" class="b sm" data-copy="' + esc(o.email) + '">复制邮箱</button></div>' +
+    '<div class="o-f">' + actions(o) + '<input class="inp note" data-no="' + o.no + '" value="' + esc(o.note || '') + '" placeholder="内部备注（顾客看不到），改完点别处自动保存"></div>' +
+  '</div>';
+}
+function asCard(a) {
+  var snap = a.orderSnapshot || {}, it = snap.item || {}, cur = snap.currency || S.currency || '¥';
+  var sp = spec({ item: it });
+  return '<div class="o' + (freshAs[a.no] ? ' new' : '') + '" data-ascard="' + esc(a.no) + '">' +
+    '<div class="o-h"><span class="o-no">' + esc(a.no) + '</span><button type="button" class="b sm plain" data-copy="' + esc(a.no) + '">复制单号</button>' +
+      '<span class="st st-as-' + esc(a.status) + '">' + esc(AS_STATUS[a.status] || a.status) + '</span>' +
+      (snap.orderStatus ? '<span class="st st-' + esc(snap.orderStatus) + '">原订单：' + esc(STATUS[snap.orderStatus] || snap.orderStatus) + '</span>' : '') +
+      '<span class="o-t" title="发起售后：' + t(a.createdAt) + '">更新于 ' + ago(a.updatedAt || a.createdAt) + '</span></div>' +
+    '<div class="o-b">' + (it.img ? '<img class="o-th" src="' + esc(it.img) + '" alt="" onerror="this.remove()">' : '') +
+      '<span class="o-title">' + esc(it.title || '订单商品') + '</span>' +
+      (snap.method ? '<span class="o-m ' + esc(snap.method) + '">' + esc(METHODS[snap.method] || snap.method) + '</span>' : '') +
+      (snap.total != null ? '<span class="o-amt">' + esc(cur + snap.total) + '</span>' : '') + '</div>' +
+    (sp ? '<div class="o-spec"><b>规格</b>' + esc(sp) + '</div>' : '') +
+    (it.inviteCode ? '<div class="o-ship" style="align-items:center"><div class="tx"><b>邀请码</b><strong style="font-family:ui-monospace,Consolas,monospace;font-size:15px;letter-spacing:.5px;color:var(--a);user-select:all">' + esc(it.inviteCode) + '</strong></div>' +
+      '<button type="button" class="b sm" data-copy="' + esc(it.inviteCode) + '">复制邀请码</button></div>' : '') +
+    '<div class="as-paybox"><span>💰 顾客转账支付宝：</span><b>' + esc(a.alipay) + '</b><button type="button" class="b sm" data-copy="' + esc(a.alipay) + '">复制账号</button>' +
+      (a.alipayName ? '<span style="margin-left:6px">实名：</span><b>' + esc(a.alipayName) + '</b><button type="button" class="b sm plain" data-copy="' + esc(a.alipayName) + '">复制姓名</button>' : '') +
+    '</div>' +
+    '<div class="o-e">下单邮箱：<a href="mailto:' + esc(a.email) + '">' + esc(a.email) + '</a><button type="button" class="b sm" data-copy="' + esc(a.email) + '">复制邮箱</button></div>' +
+    '<div class="as-thread">' + (a.messages || []).map(function (m) {
+      var adm = m.by === 'admin';
+      return '<div class="as-m' + (adm ? ' adm' : '') + '">' +
+        '<div class="as-m-h"><b>' + (adm ? '👨‍💼 我的回复' : '🙋 顾客留言') + '</b><span>' + t(m.t) + '</span></div>' +
+        (m.text ? '<div class="as-m-tx">' + esc(m.text) + '</div>' : '') +
+        (m.images && m.images.length ? '<div class="as-m-imgs">' + m.images.map(function (src) {
+          return '<img src="' + esc(src) + '" alt="截图" data-zoom="' + esc(src) + '">';
+        }).join('') + '</div>' : '') +
+      '</div>';
+    }).join('') + '</div>' +
+    (a.status === 'closed'
+      ? '<div class="as-done-bar"><span>✓ 已关闭对话，售后完成' + (a.closedAt ? '（' + t(a.closedAt) + '）' : '') + ' · 顾客无法继续留言或再次发起售后</span>' +
+          '<button class="b sm plain" data-as-reopen="' + esc(a.no) + '">重新开启对话</button></div>'
+      : '<div class="as-act">' +
+          '<textarea class="inp as-ta" data-as-ta="' + esc(a.no) + '" rows="2" placeholder="输入回复留言（顾客在网站「售后」界面可实时查看）…">' + esc(asDrafts[a.no] || '') + '</textarea>' +
+          '<div class="as-btns">' +
+            '<button class="b sm pri" data-as-reply="' + esc(a.no) + '">发送回复</button>' +
+            '<button class="b sm ok" data-as-reply-close="' + esc(a.no) + '">✓ 回复并关闭售后</button>' +
+            '<button class="b sm warn" data-as-close="' + esc(a.no) + '">直接关闭对话（完成售后）</button>' +
+          '</div></div>') +
+  '</div>';
+}
+function execCopy(txt) {
+  var sx = window.scrollX || window.pageXOffset || 0;
+  var sy = window.scrollY || window.pageYOffset || 0;
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.setAttribute('aria-hidden', 'true');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:0;outline:0;box-shadow:none;background:transparent;color:transparent;font-size:16px;opacity:0.01;pointer-events:none;z-index:-1;';
+  var ua = navigator.userAgent || '';
+  var isIOS = /ipad|iphone|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!isIOS) {
+    ta.setAttribute('readonly', '');
+    ta.setAttribute('inputmode', 'none');
+  }
+  document.body.appendChild(ta);
+  var ok = false;
+  try {
+    if (isIOS) {
+      ta.contentEditable = 'true';
+      ta.readOnly = false;
+      var range = document.createRange();
+      range.selectNodeContents(ta);
+      var sel = window.getSelection();
+      if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+      ta.setSelectionRange(0, txt.length);
+    } else {
+      ta.focus({ preventScroll: true });
+      ta.select();
+      ta.setSelectionRange(0, txt.length);
+    }
+    ok = document.execCommand('copy');
+  } catch (e) {
+    ok = false;
+  }
+  try {
+    var s = window.getSelection();
+    if (s) s.removeAllRanges();
+  } catch (e) {}
+  if (ta.parentNode) ta.parentNode.removeChild(ta);
+  if (window.scrollX !== sx || window.scrollY !== sy) window.scrollTo(sx, sy);
+  return ok;
+}
+function copyText(txt) {
+  txt = String(txt == null ? '' : txt).trim();
+  if (!txt) return;
+  var ua = navigator.userAgent || '';
+  var isIOSWebView = /(iPhone|iPad|iPod).*AppleWebKit/i.test(ua) && !/Safari\//i.test(ua);
+  var isMobileWebView = isIOSWebView || /MicroMessenger|QQ\/|QQMail|MailMaster|MQQBrowser|AlipayClient|DingTalk|Weibo|baiduboxapp|Quark|UCBrowser|HuaweiBrowser|MiuiBrowser|VivoBrowser|HeyTapBrowser|;\s*wv\)/i.test(ua);
+  var canClip = !!(navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext);
+  var onFail = function () {
+    toast('自动复制失败，请手动复制');
+    try { window.prompt('当前浏览器限制自动复制，请长按全选复制：', txt); } catch (e) {}
+  };
+  // 移动端内置浏览器 / WebView 或非安全上下文：先在点击手势内同步执行 execCommand，确保写入系统与输入法剪贴板
+  if (isMobileWebView || !canClip) {
+    if (execCopy(txt)) { toast('已复制'); return; }
+    if (canClip) {
+      navigator.clipboard.writeText(txt).then(function () { toast('已复制'); }, onFail);
+      return;
+    }
+    onFail();
+    return;
+  }
+  try {
+    navigator.clipboard.writeText(txt).then(function () {
+      toast('已复制');
+    }, function () {
+      if (execCopy(txt)) toast('已复制');
+      else onFail();
+    });
+  } catch (e) {
+    if (execCopy(txt)) toast('已复制');
+    else onFail();
+  }
+}
+function onListClick(e) {
+  var c = e.target.closest('[data-card]'); if (c && fresh[c.dataset.card]) { delete fresh[c.dataset.card]; c.classList.remove('new'); }
+  var jp = e.target.closest('[data-jump-as]');
+  if (jp) {
+    mod = 'aftersales'; asTab = 'all'; asQ = jp.dataset.jumpAs;
+    if ($('#asQ')) $('#asQ').value = asQ;
+    render(); window.scrollTo(0, 0); return;
+  }
+  var cp = e.target.closest('[data-copy]');
+  if (cp) { e.preventDefault(); e.stopPropagation(); copyText(cp.dataset.copy); return; }
+  var d = e.target.closest('[data-del]');
+  if (d) { if (confirm('删除订单 ' + d.dataset.del + '？\n删除后不能恢复，顾客也查不到这个订单。')) del({ no: d.dataset.del }, d); return; }
+  if (e.target.closest('[data-delall]')) {
+    var n = orders.filter(function (o) { return o.status === 'cancelled'; }).length;
+    if (confirm('删除全部 ' + n + ' 个已取消的订单？\n删除后不能恢复。')) del({ all: 'cancelled' }, e.target.closest('[data-delall]'));
+    return;
+  }
+  var b = e.target.closest('[data-to]'); if (!b) return;
+  var to = b.dataset.to, no = b.dataset.no;
+  if (to === 'cancelled' && !confirm('确定取消订单 ' + no + '？')) return;
+  b.disabled = true;
+  update(no, { status: to }, '已改为「' + STATUS[to] + '」');
+}
+function del(body, btn) {
+  btn.disabled = true;
+  api('delete', body).then(function (r) {
+    if (r.status === 401) return showLogin('密码已失效，请重新登录');
+    if (!r.ok) { toast(r.error); render(); return; }
+    orders = orders.filter(function (o) { return body.all ? o.status !== 'cancelled' : o.no !== body.no; });
+    toast('已删除 ' + r.deleted + ' 个订单'); render();
+  });
+}
+function update(no, patch, msg) {
+  patch.no = no;
+  api('update', patch).then(function (r) {
+    if (r.status === 401) return showLogin('密码已失效，请重新登录');
+    if (!r.ok) { toast(r.error); render(); return; }
+    orders = orders.map(function (o) { return o.no === no ? r.order : o; });
+    if (r.order.status !== 'pending' && known) delete known[no];
+    toast(msg); render();
+  });
+}
+function onAsListClick(e) {
+  var c = e.target.closest('[data-ascard]'); if (c && freshAs[c.dataset.ascard]) { delete freshAs[c.dataset.ascard]; c.classList.remove('new'); }
+  var zm = e.target.closest('[data-zoom]'); if (zm) { zoom(zm.dataset.zoom); return; }
+  var cp = e.target.closest('[data-copy]'); if (cp) { e.preventDefault(); e.stopPropagation(); copyText(cp.dataset.copy); return; }
+  var rp = e.target.closest('[data-as-reply]'), rpc = e.target.closest('[data-as-reply-close]'), cl = e.target.closest('[data-as-close]'), ro = e.target.closest('[data-as-reopen]');
+  if (rp || rpc) {
+    var no = (rp || rpc).dataset.asReply || (rp || rpc).dataset.asReplyClose;
+    var ta = $('#asList [data-as-ta="' + no + '"]');
+    var txt = (ta ? ta.value : (asDrafts[no] || '')).trim();
+    if (!txt) { toast('请先输入回复内容'); if (ta) ta.focus(); return; }
+    if (rpc && !confirm('确认发送此回复并关闭该售后对话吗？\n关闭后视为售后完成，顾客将无法继续留言。')) return;
+    (rp || rpc).disabled = true;
+    sendAsPatch(no, { reply: txt, close: !!rpc }, rpc ? '已回复并完成关闭售后' : '回复已发送', true);
+    return;
+  }
+  if (cl) {
+    var cno = cl.dataset.asClose;
+    if (!confirm('确认该订单售后已完成并关闭对话吗？\n关闭后顾客将无法继续留言，且该订单不能再次发起售后。')) return;
+    cl.disabled = true;
+    sendAsPatch(cno, { action: 'close' }, '已关闭对话，售后完成', true);
+    return;
+  }
+  if (ro) {
+    ro.disabled = true;
+    sendAsPatch(ro.dataset.asReopen, { action: 'reopen' }, '已重新开启售后对话', false);
+  }
+}
+function sendAsPatch(no, patch, msg, clearDraft) {
+  patch.no = no;
+  api('aftersale', patch).then(function (r) {
+    if (r.status === 401) return showLogin('密码已失效，请重新登录');
+    if (!r.ok) { toast(r.error); render(); return; }
+    aftersales = aftersales.map(function (a) { return a.no === no ? r.aftersale : a; });
+    asByNo[no] = r.aftersale;
+    if (clearDraft) delete asDrafts[no];
+    if (knownAs) {
+      knownAs = {};
+      aftersales.filter(function (a) { return a.status === 'pending'; }).forEach(function (a) { knownAs[a.no + ':' + ((a.messages && a.messages.length) || 0)] = 1; });
+    }
+    toast(msg); render();
+  });
+}
+
+/* ---------- 新订单提醒：页面高亮 + 提示音 + 系统通知 ---------- */
+function unlockSound() {
+  try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+}
+function beep() {
+  if (!audio) return;
+  [0, 0.22].forEach(function (d, i) {
+    var o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = i ? 1046 : 784; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, audio.currentTime + d);
+    g.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + d + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + d + 0.2);
+    o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + d); o.stop(audio.currentTime + d + 0.22);
+  });
+}
+function alertNew(news) {
+  news.forEach(function (o) { fresh[o.no] = 1; });
+  monthFilter = '';
+  if (tab !== 'todo' && tab !== 'pending' && tab !== 'all') tab = 'todo';
+  beep();
+  if (document.hidden) document.title = '(' + news.length + ') 新订单！' + baseTitle;
+  if (window.Notification && Notification.permission === 'granted') {
+    news.forEach(function (o) {
+      try { new Notification('新订单待确认收款 ' + o.currency + o.total, { body: o.item.title + '\n' + (METHODS[o.method] || '') + ' · ' + o.email, tag: o.no }); } catch (e) {}
+    });
+  }
+  toast('有 ' + news.length + ' 个新订单待确认收款');
+}
+function alertNewAs(news) {
+  news.forEach(function (a) { freshAs[a.no] = 1; });
+  beep();
+  if (document.hidden) document.title = '(' + news.length + ') 新售后！' + baseTitle;
+  if (window.Notification && Notification.permission === 'granted') {
+    news.forEach(function (a) {
+      var snap = a.orderSnapshot || {}, title = (snap.item && snap.item.title) || '订单 ' + a.no;
+      var last = a.messages && a.messages[a.messages.length - 1];
+      try { new Notification('新售后待处理 · ' + title, { body: ((last && last.text) || '顾客发来图片') + '\n订单号：' + a.no, tag: 'as-' + a.no }); } catch (e) {}
+    });
+  }
+  toast('有 ' + news.length + ' 条新售后消息待处理');
+}
+function updateNotifyBtn() {
+  var b = $('#notifyBtn'); if (!b) return;
+  if (!window.Notification) { b.textContent = '🔔 提示音已开启'; return; }
+  b.textContent = Notification.permission === 'granted' ? '🔔 提醒已开启' : '🔔 开启新订单提醒';
+}
+function enableNotify() {
+  unlockSound(); beep();
+  if (window.Notification && Notification.permission !== 'granted') {
+    Notification.requestPermission().then(function () { updateNotifyBtn(); toast(Notification.permission === 'granted' ? '已开启：新订单会弹系统通知 + 提示音' : '浏览器没有允许通知，只有提示音'); });
+  } else toast('提示音已开启（刚才那声就是）');
+  updateNotifyBtn();
+}
+
+/* ---------- 启动 ---------- */
+if (key) {
+  api('orders').then(function (r) { if (r.ok) start(r); else showLogin(r.status === 401 ? '' : r.error); });
+} else showLogin();
+})();
+</script>
+</body>
+</html>

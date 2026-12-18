@@ -1,0 +1,10 @@
+# Local build, deployment state & secrets
+node_modules/
+.netlify/
+.cloudflare/
+.wrangler/
+.dev.vars*
+.env*
+site/data.bak.js
+*.bak
+*.bak.js

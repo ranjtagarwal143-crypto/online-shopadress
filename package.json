@@ -1,0 +1,20 @@
+{
+  "name": "shop-showcase",
+  "private": true,
+  "type": "module",
+  "description": "商品展示站 + 订单与售后系统（Cloudflare Workers + D1）",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.11",
+    "nodemailer": "^10.6.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.10",
+    "cf": "^1.0.0-rc.8",
+    "vite": "^8.4.1"
+  }
+}

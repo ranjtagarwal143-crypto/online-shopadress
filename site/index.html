@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<title>商品展示</title>
+<!-- 先定好浅色/深色，避免打开时闪一下（之后由 app.js 接管，右上角按钮切换） -->
+<script>try{var t=localStorage.getItem('shopTheme');document.documentElement.setAttribute('data-theme',t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="padding:24px;text-align:center">请开启浏览器的 JavaScript 后再访问本页面。</p></noscript>
+<script src="data.js"></script>
+<script src="extras.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

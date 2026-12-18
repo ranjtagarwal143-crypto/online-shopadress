@@ -1,0 +1,14 @@
+# Netlify 发布配置：网站文件在 site/，订单接口（云函数）在 netlify/functions/
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# 订单后台不让搜索引擎收录、不缓存
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
