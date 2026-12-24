@@ -190,6 +190,7 @@
   function mixRgb(k, to) { return rgb.map(function (v) { return Math.round(v * k + to * (1 - k)); }); }
   var deep = mixRgb(0.3, 0);                                             // 深色主题顶栏：主题色压暗成深蓝
   root.style.setProperty('--accent', 'rgb(' + rgb + ')');
+  root.style.setProperty('--accent-rgb', rgb.join(','));
   root.style.setProperty('--accent2', 'rgb(' + mixRgb(0.7, 0) + ')');
   root.style.setProperty('--accent-soft', 'rgba(' + rgb + ',.13)');
   root.style.setProperty('--accent-light', 'rgb(' + mixRgb(0.7, 255) + ')');  // 深色背景上的文字用浅一点的蓝
@@ -200,12 +201,18 @@
   var darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function savedMode() { try { var m = localStorage.getItem('shopTheme'); return m === 'dark' || m === 'light' ? m : null; } catch (e) { return null; } }
   function applyMode(m) {
+    var switching = root.getAttribute('data-theme') && root.getAttribute('data-theme') !== m;
+    if (switching) root.classList.add('theme-switching');
     root.setAttribute('data-theme', m);
-    var meta = $('meta[name="theme-color"]');                         // 手机浏览器地址栏颜色
+    var meta = $('meta[name="theme-color"]');                         // 手机浏览器地址栏颜色（与液态玻璃画布融合）
     if (!meta) { meta = doc.createElement('meta'); meta.name = 'theme-color'; doc.head.appendChild(meta); }
-    meta.content = 'rgb(' + (m === 'dark' ? deep : rgb) + ')';
+    meta.content = m === 'dark' ? '#070a10' : '#edf2f9';
     var b = $('#themeBtn');
     if (b) { var t = m === 'dark' ? '切换到浅色' : '切换到深色'; b.title = t; b.setAttribute('aria-label', t); }
+    if (switching) {
+      void root.offsetHeight;
+      requestAnimationFrame(function () { root.classList.remove('theme-switching'); });
+    }
   }
   applyMode(savedMode() || (darkMq && darkMq.matches ? 'dark' : 'light'));
   if (darkMq && darkMq.addEventListener) darkMq.addEventListener('change', function (e) { if (!savedMode()) applyMode(e.matches ? 'dark' : 'light'); });
