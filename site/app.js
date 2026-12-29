@@ -287,6 +287,7 @@
       }).join('') + '</nav>' +
     '</div></header>' +
     '<section class="view" id="view" hidden></section>' +
+    (hasNotice ? '<div class="notice-bar" id="noticeBar"><button class="notice-bar-main" id="noticeBarBtn" type="button">' + UI.megaphone + '<span>店铺公告：下单前请先查看发货与售后说明</span><span class="notice-bar-more">查看</span></button><button class="notice-bar-x" id="noticeBarX" type="button" aria-label="关闭公告">' + UI.close + '</button></div>' : '') +
     '<div class="main" id="main">' +
       '<div class="side-mask" id="sideMask"></div>' +
       '<nav class="side" id="side" aria-label="商品分类"></nav>' +
@@ -308,8 +309,11 @@
           '<button class="cat-reset" id="catReset" type="button" hidden>查看全部</button></div>' +
         '<div class="list" id="list"></div>' +
         '<div class="empty" id="empty" hidden></div>' +
-        // 页脚只显示店主在编辑器里写的文字（不再自动加「本站仅作商品展示…」）
-        '<footer class="foot">' + esc(S.footer || '') + (S.footer && S.updated ? '<br>' : '') + (S.updated ? '更新于 ' + esc(S.updated) : '') + '</footer>' +
+        '<footer class="foot">' +
+          '<div class="foot-trust"><span>人工发货 · 付款后 24 小时内邮箱发货</span><span>下单后可在「查订单」查看进度</span><span>售后问题请联系客服处理</span></div>' +
+          (S.footer ? '<div class="foot-note">' + esc(S.footer) + '</div>' : '') +
+          '<div class="foot-meta">' + esc(S.name || '我的小店') + (S.updated ? ' · 更新于 ' + esc(S.updated) : '') + '</div>' +
+        '</footer>' +
       '</section>' +
     '</div>' +
     '<button class="to-top" id="toTop" type="button" aria-label="回到顶部" title="回到顶部">' + UI.up + '</button>' +
@@ -412,20 +416,17 @@
   function itemHtml(p, idx) {
     var sold = p.status === '售罄';
     var badge = p.status === '预售' ? '<span class="badge">预售</span>' : (p.hot && !sold ? '<span class="badge hot">推荐</span>' : '');
-    var metaParts = [];
-    if ((state.cat === ALL || state.cat === HOT) && p.category) metaParts.push('<span class="item-cat">' + esc(p.category) + '</span>');
-    if (p.summary) metaParts.push((metaParts.length ? '<span class="item-dot-sep">·</span>' : '') + '<span class="item-sum">' + esc(p.summary) + '</span>');
-    if (!metaParts.length && p.tags.length) metaParts.push('<span class="item-sum">' + esc(p.tags.slice(0, 2).join(' · ')) + '</span>');
+    var meta = p.summary ? '<div class="item-meta"><span class="item-sum">' + esc(p.summary) + '</span></div>' : '';
     return '<div class="item' + (sold ? ' sold' : '') + '" data-id="' + esc(p.id) + '" style="--idx:' + idx + '" role="button" tabindex="0">' +
       '<div class="thumb">' + (p.images[0] ? '<img src="' + esc(p.images[0]) + '" alt=""' + (idx < 18 ? '' : ' loading="lazy"') + ' data-pid="' + esc(p.id) + '">' : ph(p)) + '</div>' +
       '<div class="item-body">' +
-        '<div class="title">' + badge + esc(p.title) + '</div>' +
-        (metaParts.length ? '<div class="item-meta">' + metaParts.join('') + '</div>' : '') +
+        '<div class="title">' + badge + esc(p.title) + '</div>' + meta +
+        '<div class="ship-tag">' + (sold ? '已售罄' : '人工发货 · 24h 内邮箱发货') + '</div>' +
       '</div>' +
       '<div class="card-foot">' +
-        '<div class="price-row">' + (p.price ? '<div class="price-pill">' + priceHtml(p.price) + '</div>' : '') +
+        '<div class="price-row">' + (p.price ? priceHtml(p.price) : '') +
           (p.originalPrice ? '<span class="orig">' + esc(priceText(p.originalPrice)) + '</span>' : '') + '</div>' +
-        UI.chevRight +
+        '<span class="buy-btn">' + (sold ? '已售罄' : '购买') + '</span>' +
       '</div>' +
     '</div>';
   }
@@ -574,6 +575,8 @@
 
   /* ---------- 顶部「N人付款」与商品「销量」已停用（不再请求 /api/info，后台仍保留统计记录） ---------- */
   if ($('#noticeBtn')) $('#noticeBtn').addEventListener('click', function () { showDialog('notice'); });
+  if ($('#noticeBarBtn')) $('#noticeBarBtn').addEventListener('click', function () { showDialog('notice'); });
+  if ($('#noticeBarX')) $('#noticeBarX').addEventListener('click', function () { var b = $('#noticeBar'); if (b) b.remove(); });
   $('#tabs').addEventListener('click', function (e) {
     var t = e.target.closest('[data-view]'); if (!t) return;
     var k = t.getAttribute('data-view'), h = t.getAttribute('data-h');
@@ -1643,5 +1646,5 @@
   renderList(true);
   route();
   requestAnimationFrame(function () { updateTabInd(false); });
-  if (hasNotice && S.noticePopup !== false && !dlgKind) showDialog('notice');
+  // 公告改走顶部细条，不再进站弹窗遮挡首屏；点细条或头部「公告」查看全文
 })();

@@ -2777,3 +2777,95 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
     -webkit-backdrop-filter: none !important;
   }
 }
+
+/* ========== 2026-12 视觉改版覆盖层：克制虚拟商品站 ==========
+   令牌：品牌色深蓝 #1d4ed8（价格/按钮/选中态统一），圆角 卡16/图12/胶囊，
+   间距 页面16 / 卡内12 / 卡间距10，柔和阴影替代硬边框与玻璃拟态。 */
+:root{
+  --brand:#1d4ed8; --brand-deep:#1e40af; --brand-soft:rgba(29,78,216,.08);
+  --r-card:16px; --r-img:12px; --r-pill:999px;
+  --sp-page:16px; --sp-card:12px; --sp-gap:10px;
+  --bg:#f4f6f9; --card:#fff; --card-hover:#fff; --card-solid:#fff;
+  --shadow:0 1px 2px rgba(15,23,42,.05),0 4px 14px rgba(15,23,42,.05);
+  --shadow-hover:0 2px 4px rgba(15,23,42,.06),0 10px 24px rgba(15,23,42,.09);
+  --line:rgba(15,23,42,.07); --price:#1d4ed8;
+  --radius-xs:8px; --radius-sm:12px; --radius:16px; --radius-lg:18px; --radius-xl:20px;
+}
+html[data-theme="dark"]{
+  --brand:#5b8cff; --brand-deep:#3b6fe0; --brand-soft:rgba(91,140,255,.14);
+  --bg:#0c0f14; --card:#151a22; --card-hover:#181e28; --card-solid:#151a22;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.30);
+  --shadow-hover:0 2px 4px rgba(0,0,0,.4),0 10px 24px rgba(0,0,0,.4);
+  --line:rgba(255,255,255,.08); --price:#7aa5ff;
+}
+body{background:var(--bg)}
+/* 头部精简 */
+.top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card-solid);box-shadow:0 1px 0 var(--line)}
+.brand .logo{border-radius:var(--r-img)}
+.title-row h1{font-size:17px;font-weight:700;letter-spacing:0}
+.sub-row{display:none}
+.contact-btn{background:var(--brand);color:#fff;border:none;border-radius:var(--r-pill);padding:6px 14px;font-weight:600}
+.top-btn{border:1px solid var(--line);background:transparent;border-radius:var(--r-pill);box-shadow:none}
+.tabs{background:transparent}
+.tab{border-radius:var(--r-pill);color:var(--muted);font-weight:500}
+.tab.on{color:var(--brand);font-weight:700}
+.tab-indicator{background:var(--brand-soft);border-radius:var(--r-pill);box-shadow:none}
+/* 公告细条 */
+.notice-bar{max-width:var(--container-max);margin:10px auto 0;padding:0 var(--sp-page);display:flex;align-items:center;gap:6px}
+.notice-bar-main{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding:9px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--brand-soft);color:var(--text);font-size:13px;cursor:pointer;text-align:left}
+.notice-bar-main span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notice-bar-more{color:var(--brand);font-weight:600;flex:none}
+.notice-bar-x{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+/* 工具栏与分类胶囊 */
+.list-tools{gap:8px}
+.search{border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card-solid);box-shadow:none;backdrop-filter:none}
+.unfold{border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card-solid);box-shadow:none}
+.sort-btn{border-radius:var(--r-pill)}
+.sort-btn.on{background:var(--brand);color:#fff}
+.list-head h2{font-size:16px;font-weight:700}
+.count{color:var(--muted);font-size:12.5px;background:none}
+@media (max-width:959px){
+  .side-mask,.side-grab,.side-head{display:none!important}
+  .side{position:static;transform:none!important;pointer-events:auto;width:auto;max-height:none;background:transparent;box-shadow:none;backdrop-filter:none;display:flex;gap:8px;overflow-x:auto;padding:10px var(--sp-page) 2px;scrollbar-width:none}
+  .side::-webkit-scrollbar{display:none}
+  .cat{flex:none;width:auto;margin:0;padding:7px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card-solid);font-size:13.5px;box-shadow:none}
+  .cat .ci,.cat .chev{display:none}
+  .cat .cc{opacity:.55;font-size:11.5px;margin-left:4px}
+  .cat.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .cat.on .cc{opacity:.85}
+  .unfold{display:none}
+  .main{display:block}
+}
+@media (min-width:960px){
+  .side{border-radius:var(--r-card);background:var(--card-solid);box-shadow:var(--shadow);backdrop-filter:none}
+  .cat{border-radius:var(--r-img)}
+  .cat.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+}
+/* 商品双列卡片流 */
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-gap)}
+@media (min-width:720px){.list{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media (min-width:1200px){.list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.item{flex-direction:column;align-items:stretch;gap:8px;padding:var(--sp-card);border:none;border-radius:var(--r-card);background:var(--card-solid);box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none;height:100%}
+.item::before{display:none}
+.item:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover)}
+.thumb{width:100%;height:auto;aspect-ratio:4/3;border-radius:var(--r-img);box-shadow:none;background:var(--brand-soft)}
+.thumb>img{object-fit:cover}
+.item-body{gap:4px;flex:1}
+.item .title{font-size:14px;font-weight:600;line-height:1.4}
+.item-meta{font-size:12px}
+.ship-tag{font-size:11.5px;color:var(--muted)}
+.badge{background:var(--brand);border-radius:var(--r-pill);box-shadow:none}
+.badge.hot{background:#b45309}
+.item .card-foot{margin-left:0;margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.item .price-row{flex-direction:row;align-items:baseline;gap:6px}
+.item .price{font-size:18px;font-weight:800;color:var(--price);font-variant-numeric:tabular-nums}
+.item .price small{font-size:12px;font-weight:700}
+.orig{color:var(--muted);text-decoration:line-through;font-size:12px}
+.buy-btn{flex:none;background:var(--brand);color:#fff;font-size:13px;font-weight:600;padding:7px 18px;border-radius:var(--r-pill)}
+.item.sold .buy-btn{background:var(--line);color:var(--muted)}
+.item.sold{opacity:.75}
+/* 页脚信任信息 */
+.foot{margin-top:28px;padding:18px 4px 8px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+.foot-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;color:var(--text);font-size:13px}
+.foot-meta{margin-top:8px;opacity:.75}
+.to-top{background:var(--brand);color:#fff;border:none;box-shadow:var(--shadow-hover)}
