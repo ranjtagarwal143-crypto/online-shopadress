@@ -186,7 +186,7 @@
   function inCat(p, c) { return c === ALL || (c === HOT ? !!p.hot : (p.category || '其他') === c); }
 
   /* ---------- 主题色 ---------- */
-  var rgb = hexRgb(S.theme) || [22, 119, 255];
+  var rgb = hexRgb(S.theme) || [29, 78, 216];
   function mixRgb(k, to) { return rgb.map(function (v) { return Math.round(v * k + to * (1 - k)); }); }
   var deep = mixRgb(0.3, 0);                                             // 深色主题顶栏：主题色压暗成深蓝
   root.style.setProperty('--accent', 'rgb(' + rgb + ')');
@@ -203,14 +203,15 @@
     var switching = root.getAttribute('data-theme') && root.getAttribute('data-theme') !== m;
     if (switching) root.classList.add('theme-switching');
     root.setAttribute('data-theme', m);
-    var meta = $('meta[name="theme-color"]');                         // 手机浏览器地址栏颜色（与液态玻璃画布融合）
+    var meta = $('meta[name="theme-color"]');                         // 手机浏览器地址栏颜色（与页面画布一致）
     if (!meta) { meta = doc.createElement('meta'); meta.name = 'theme-color'; doc.head.appendChild(meta); }
-    meta.content = m === 'dark' ? '#070a10' : '#edf2f9';
+    meta.content = m === 'dark' ? '#0c0f14' : '#f4f6f9';
     var b = $('#themeBtn');
     if (b) { var t = m === 'dark' ? '切换到浅色' : '切换到深色'; b.title = t; b.setAttribute('aria-label', t); }
     if (switching) {
-      void root.offsetHeight;
-      requestAnimationFrame(function () { root.classList.remove('theme-switching'); });
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { root.classList.remove('theme-switching'); });
+      });
     }
   }
   applyMode(savedMode() || 'light');
@@ -413,12 +414,28 @@
       sm.classList.toggle('active', state.sort !== 'default');
     }
   }
+  // 从商品数据提取温和、易读的一句话卡片简介（无 summary 时跳过警告/免责条款取首行说明）
+  function cardSubtitle(p) {
+    if (p.summary) return p.summary;
+    if (p.tags.length) return p.tags.slice(0, 3).join(' · ');
+    for (var i = 0; i < p.blocks.length; i++) {
+      var b = p.blocks[i];
+      if (!b || b.type !== 'text' || !b.text) continue;
+      var lines = String(b.text).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!lines.length) continue;
+      var first = lines[0];
+      if (/^[❌⚠️📦🚀🛡💡1-9•·\-]/.test(first) || /禁止|仅在|购买后|请先|售后|慎拍/.test(first)) continue;
+      if (first.length <= 34) return first;
+    }
+    return '';
+  }
   function itemHtml(p, idx) {
     var sold = p.status === '售罄';
     var badge = p.status === '预售' ? '<span class="badge">预售</span>' : (p.hot && !sold ? '<span class="badge hot">推荐</span>' : '');
-    var meta = p.summary ? '<div class="item-meta"><span class="item-sum">' + esc(p.summary) + '</span></div>' : '';
+    var sub = cardSubtitle(p);
+    var meta = sub ? '<div class="item-meta"><span class="item-sum">' + esc(sub) + '</span></div>' : '';
     return '<div class="item' + (sold ? ' sold' : '') + '" data-id="' + esc(p.id) + '" style="--idx:' + idx + '" role="button" tabindex="0">' +
-      '<div class="thumb">' + (p.images[0] ? '<img src="' + esc(p.images[0]) + '" alt=""' + (idx < 18 ? '' : ' loading="lazy"') + ' data-pid="' + esc(p.id) + '">' : ph(p)) + '</div>' +
+      '<div class="thumb">' + (p.images[0] ? '<img src="' + esc(p.images[0]) + '" alt="" decoding="async"' + (idx < 18 ? '' : ' loading="lazy"') + ' data-pid="' + esc(p.id) + '">' : ph(p)) + '</div>' +
       '<div class="item-body">' +
         '<div class="title">' + badge + esc(p.title) + '</div>' + meta +
         '<div class="ship-tag">' + (sold ? '已售罄' : '人工发货 · 24h 内邮箱发货') + '</div>' +
@@ -430,11 +447,28 @@
       '</div>' +
     '</div>';
   }
-  // 搜索范围：标题、简介、分类、标签、详情文字
+  // 搜索范围与容错：支持空格多关键词 + 轻量字符子序列模糊匹配（标题、简介、分类、标签、详情文字）
+  function fuzzyTokenMatch(hay, token) {
+    if (hay.indexOf(token) >= 0) return true;
+    if (token.length < 2 || token.length > 16) return false;
+    var pos = 0;
+    for (var i = 0; i < token.length; i++) {
+      var found = hay.indexOf(token.charAt(i), pos);
+      if (found < 0) return false;
+      pos = found + 1;
+    }
+    return true;
+  }
   function matches(p, k) {
     if (!k) return true;
-    var hay = [p.title, p.summary, p.category, p.tags.join(' ')].concat(p.blocks.map(function (b) { return b.text || b.caption || ''; })).join(' ').toLowerCase();
-    return hay.indexOf(k) >= 0;
+    if (!p._hay) {
+      p._hay = [p.title, p.summary, p.category, p.tags.join(' ')].concat(p.blocks.map(function (b) { return b.text || b.caption || ''; })).join(' ').toLowerCase();
+    }
+    var tokens = k.split(/\s+/).filter(Boolean);
+    for (var i = 0; i < tokens.length; i++) {
+      if (!fuzzyTokenMatch(p._hay, tokens[i])) return false;
+    }
+    return true;
   }
   var prevCountText = '';
   // 右侧列表 = 当前分类（没选就是全部） ∩ 搜索词 → 当前排序
@@ -1305,6 +1339,8 @@
     if (view === 'shop' && v !== 'shop') shopY = window.scrollY;
     view = v; viewId = id || null; docId = v === 'docs' ? viewId : null;
     $('#main').hidden = v !== 'shop';
+    var nb = $('#noticeBar');
+    if (nb) nb.hidden = v !== 'shop';
     var ve = $('#view');
     ve.hidden = v === 'shop';
     ve.classList.toggle('pp-view', v === 'product');
@@ -1316,8 +1352,7 @@
     if (changed || !ve.innerHTML) {
       ve.innerHTML = v === 'product' ? productPageHtml(byId[viewId]) : v === 'orders' ? ordersViewHtml() : v === 'aftersale' ? aftersaleViewHtml() : v === 'docs' ? docsViewHtml() : totpViewHtml();
       ve.classList.remove('view-enter');
-      void ve.offsetWidth;
-      ve.classList.add('view-enter');
+      requestAnimationFrame(function () { ve.classList.add('view-enter'); });
       window.scrollTo(0, 0);
       syncScrollUi();
       if (v === 'product') bindGallery();
